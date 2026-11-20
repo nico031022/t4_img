@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+.ipynb_checkpoints/
+
+# muy pesada para github
+images/profesor/HDR.fit
+
+enunciado/
