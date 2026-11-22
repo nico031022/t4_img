@@ -221,3 +221,34 @@ def reconstruir_starlet(
         imagen = imagen + capa
 
     return imagen
+
+
+def umbral_duro(
+    lista_capas,
+    alpha,
+):
+
+    # sirve para las capas de la piramide (d_j) y de la starlet (w_j)
+    # el residuo no se toca
+    lista_umbral = []
+    lista_porcentajes = []
+    lista_T = []
+
+    for capa in lista_capas:
+
+        # 1. umbral relativo de la capa: T_j = alpha * max|d_j|
+        T = alpha * np.max(np.abs(capa))
+
+        # 2. umbral duro: se conservan los coeficientes con |d| > T y el resto queda en 0
+        #    (los que se conservan no cambian de valor, a diferencia del umbral suave)
+        mascara = np.abs(capa) > T
+
+        capa_umbral = capa * mascara
+
+        porcentaje = 100 * np.mean(mascara)
+
+        lista_umbral.append(capa_umbral)
+        lista_porcentajes.append(porcentaje)
+        lista_T.append(T)
+
+    return lista_umbral, lista_porcentajes, lista_T
