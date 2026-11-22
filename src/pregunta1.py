@@ -252,3 +252,24 @@ def umbral_duro(
         lista_T.append(T)
 
     return lista_umbral, lista_porcentajes, lista_T
+
+
+def aplicar_ganancias(
+    lista_capas,
+    ganancias,
+):
+
+    # multiplica la capa j por su ganancia g_j (sirve para d_j y para w_j)
+    # g_j > 1 enfatiza las estructuras de esa escala, g_j = 1 la deja igual
+    if len(ganancias) != len(lista_capas):
+        raise ValueError(f"Se necesitan {len(lista_capas)} ganancias, llegaron {len(ganancias)}")
+
+    lista_nueva = []
+
+    for j in range(len(lista_capas)):
+
+        capa_nueva = ganancias[j] * lista_capas[j]
+
+        lista_nueva.append(capa_nueva)
+
+    return lista_nueva
