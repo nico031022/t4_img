@@ -8,12 +8,12 @@ Notas que voy escribiendo durante la tarea: lo que se observa en cada experiment
 
 - **Imagen:** `memorial.hdr` (768 × 512). 768 y 512 son múltiplos de 32 = 2^5, así que las 5 reducciones de la pirámide dan tamaños enteros sin filas o columnas impares (residuo de 24 × 16). Además tiene estructuras de muchos tamaños (rosetón, vitrales, vigas del techo, escalones).
 - **Luminancia:** Y = 0.177 R + 0.813 G + 0.011 B, la fila Y de la matriz RGB → XYZ de la clase 4 (es la misma que usa la cápsula de HDR en `luminancia`).
-- **Compresión global:** logarítmica (clase 20, `compresion_log` de la cápsula). En vez de normalizar con el mínimo y el máximo se usan los percentiles 0.1 y 99.9 y después se recorta a [0, 1]. Con min y max la escala la definen unos pocos píxeles: el máximo (227) está 0.75 décadas sobre el percentil 99.9 (40) y la imagen queda más oscura y con menos contraste. Se recorta solo el 0.1 % de cada lado. eps = 1e-6 · max(Y), relativo para que no dependa de la escala de radiancia del archivo.
+- **Compresión global:** logarítmica (clase 20, `compresion_log` de la cápsula), normalizada con los percentiles 0.1 y 99.9 y recortada a [0, 1]. Los percentiles y eps salen de `test_p1_barrido_compresion` (ver más abajo): 0.1/99.9 es el único par probado que no satura el rosetón y casi no deja negro el arco oscuro, y aun así usa más rango que min/max. eps = 1e-6 · max(Y), relativo para que no dependa de la escala de radiancia del archivo; el barrido muestra que entre 1e-8 y 1e-6 el resultado casi no cambia.
 - **Número de escalas:** 5 escalas de detalle + residuo. El enunciado dice "tres escalas" en la introducción y en las fórmulas (j = 1, 2, 3), pero en la implementación y en el experimento 1 pide "cinco niveles", "cinco escalas" y "las cinco capas". Se dejó como parámetro (`N_ESCALAS`).
 - **Filtro:** B3-spline [1, 4, 6, 4, 1]/16 en las dos representaciones. Para la starlet lo pide el enunciado. Para la pirámide la clase 19 sugiere un gaussiano con σ = 1, y B3 tiene varianza exactamente 1 (2·(1·4 + 4·1)/16 = 1). Usar el mismo filtro hace que la capa j de las dos representaciones cubra más o menos la misma banda de frecuencias, así la comparación es más justa.
 - **U (interpolación de la pirámide):** insertar ceros (agrandar al doble) y filtrar con 4·B3 (2 por eje), el EXPAND de Burt y Adelson. El factor 4 compensa que solo 1 de cada 4 píxeles tiene valor: una imagen constante sigue constante. Es la misma U en la descomposición y en la reconstrucción.
 - **Bordes:** reflejo sin repetir el píxel del borde (`np.pad(..., mode="reflect")`, igual al `mode="mirror"` de la cápsula). En la escala 5 de la starlet el filtro mide 65, el padding es de 32 píxeles y la imagen es mucho más grande, así que no hay problema.
-- **Convolución:** implementada en `convolucion_1d` con un loop por coeficiente (se saltan los huecos, que valen 0). Se comparó con `cv2.sepFilter2D` con `BORDER_REFLECT_101`: diferencia máxima ~3e-16.
+- **Convolución:** implementada en `convolucion_1d` con un loop por coeficiente (se saltan los huecos, que valen 0). `test_p1_reconstruccion` la compara con `cv2.sepFilter2D` con `BORDER_REFLECT_101` para los 5 filtros a trous: diferencia máxima 3.3e-16. También revisa que `expandir` deja igual una imagen constante (diferencia 5.6e-17, tamaño par e impar).
 
 ### test_p1_luminancia
 
@@ -39,7 +39,7 @@ Notas que voy escribiendo durante la tarea: lo que se observa en cada experiment
 
 ### test_p1_umbral
 
-- α = 0.05, 0.1, 0.2 y 0.4, los mismos para las dos representaciones (el enunciado pide al menos dos comunes). Con 0.05 se conserva ~40–58 % de cada capa y con 0.4 ~1 %, así se ve desde un umbral suave hasta uno extremo. El residuo no se toca. Se conserva |d| > T_j y los que quedan no cambian de valor (umbral duro).
+- α = 0.05, 0.1, 0.2 y 0.4, los mismos para las dos representaciones (el enunciado pide al menos dos comunes). Salen de `test_p1_barrido_alpha` (ver más abajo): van desde el primer α con un cambio medible hasta uno donde ya casi no queda detalle. El residuo no se toca. Se conserva |d| > T_j y los que quedan no cambian de valor (umbral duro).
 - El % conservado por capa es parecido en las dos (tabla en `umbral.txt` y `umbral_porcentajes.png`); de todos los coeficientes de detalle quedan 42.7 / 22.1 / 6.5 / 0.9 % en la pirámide y 46.4 / 23.6 / 6.2 / 0.8 % en la starlet. En número absoluto es muy distinto: con α = 0.2 la pirámide guarda 34 152 coeficientes (0.087 veces los píxeles, contando el residuo) y la starlet 514 121 (1.31 veces, solo su residuo ya son 393 216).
 - RMSE con L: 0.0088 / 0.0222 / 0.0479 / 0.0705 (pirámide) y 0.0098 / 0.0235 / 0.0472 / 0.0654 (starlet). Muy parecidos; la starlet queda un poco mejor con α grande, pero usando muchísimos más coeficientes.
 - Qué desaparece primero: T_j es relativo al máximo de cada capa, y ese máximo lo ponen los bordes más fuertes de la imagen (rosetón y vitrales). Por eso en todas las escalas se van primero las estructuras de bajo contraste: con α = 0.1 ya se pierde la textura de los medallones, del friso y de los escalones; con α = 0.2 desaparecen la baranda y gran parte de las columnas; con α = 0.4 solo quedan el contorno del rosetón y los vitrales sobre el residuo (la iluminación).
@@ -53,7 +53,7 @@ Notas que voy escribiendo durante la tarea: lo que se observa en cada experiment
 - Configuraciones (mismo criterio en las dos: subir solo las escalas que se quieren enfatizar, el resto en 1, residuo sin cambios):
   - finas: g = [2, 1.5, 1, 1, 1]
   - gruesas: g = [1, 1, 1.5, 2, 2]
-  Se probaron también [3, 2, 1, 1, 1] y [1, 1, 2, 3, 3], pero sacaban de [0, 1] el 3–10 % de los píxeles. Con las elegidas sale el 1–6 %.
+  La intensidad sale de `test_p1_barrido_ganancias` (ver más abajo). Las dos familias usan los mismos valores de ganancia (1.5 y 2), solo cambia a qué escalas se aplican.
 - Se reconstruye sin recortar y solo al mostrar se usa la escala [0, 1]; en `ganancias.txt` está el % de píxeles fuera de rango. Finas: 1.29 % bajo 0 y 0.36 % sobre 1 (pirámide), 0.87 % y 0.28 % (starlet). Gruesas: 4.43 % y 1.30 % (pirámide), 3.87 % y 1.14 % (starlet).
 - Escalas finas: se marcan los rayos y nervios del rosetón, los plomos y figuras de los vitrales, los medallones, los bordes de los escalones y la baranda. También sube el grano del fondo de la cúpula (textura y ruido de las escalas 1–2). En el perfil de la fila 140 cada borde gana un pequeño sobrepaso a cada lado (el interior del rosetón pasa de ~0.9 a ~1.0–1.1 y los rayos bajan más). El contraste global casi no cambia (std 0.157 / 0.153, contra 0.142 de L).
 - Escalas gruesas: cambia el contraste entre zonas grandes. El rosetón y los vitrales completos quedan mucho más claros (saturan sobre 1) y su entorno se oscurece. Aparece un halo oscuro alrededor de cada objeto brillante: en el perfil, el anillo junto al rosetón baja de ~0.30 a ~0.15–0.20 en las columnas 100–130 y 235–260. Los arcos y el anillo de la cúpula se ven con más "volumen", y los rayos del rosetón casi se pierden porque el interior se satura. std sube a 0.186 / 0.180.
@@ -61,3 +61,48 @@ Notas que voy escribiendo durante la tarea: lo que se observa en cada experiment
   - Con las mismas ganancias la pirámide cambia más la imagen (RMSE con L 0.034 vs 0.028 en finas, 0.057 vs 0.052 en gruesas, y más píxeles fuera de rango). Coincide con test_p1_capas: d_j tiene 1.3–1.4 veces la std de w_j, así que la misma g_j amplifica más.
   - En finas la diferencia es chica (promedio de |dif| 0.005) y está en los bordes finos.
   - En gruesas la diferencia es mayor (promedio 0.012, máximo 0.16). El halo de la pirámide es más ancho y difuso, y en `ganancias_zoom.png` la diferencia alrededor del rosetón tiene lóbulos periódicos y manchas: d_4 y d_5 son de 96×64 y 48×32 y al reconstruir pasan por `expandir` 3 y 4 veces, así que lo que se amplifica en esas capas queda con la forma de la grilla gruesa. La starlet amplifica capas a resolución completa: su halo sigue la forma del rosetón y se ve más nítido (por ejemplo el centro oscuro del rosetón, columna ~180, baja a ~0.18 en la starlet y a ~0.38 en la pirámide).
+
+### Barridos para elegir los parámetros
+
+Los valores de arriba primero se eligieron probando algunos candidatos con scripts de prueba que no quedaron guardados. Para que la elección quede registrada y se pueda repetir, se agregaron estos tres barridos. En los tres casos el valor elegido se mantuvo.
+
+#### test_p1_barrido_compresion
+
+- Percentiles probados (eps = 1e-6 · max(Y)):
+
+  | percentiles | % en 0 | % en 1 | rango p1–p99 de L | % del rosetón en 1 | % del arco oscuro en 0 |
+  |---|---|---|---|---|---|
+  | 0 / 100 (min y max) | 0.00 | 0.00 | 0.694 | 0.0 | 0.0 |
+  | 0.1 / 99.9 | 0.10 | 0.10 | 0.841 | 0.0 | 1.6 |
+  | 0.5 / 99.5 | 0.50 | 0.50 | 0.942 | 4.2 | 7.4 |
+  | 1 / 99 | 1.00 | 1.00 | 1.000 | 10.9 | 13.0 |
+
+- Criterio: no perder estructura en el rosetón ni en las sombras, y usar la mayor parte del rango. Con min y max el 98 % central de los píxeles ocupa solo 0.69 del rango (imagen más gris). Con 0.5/99.5 y 1/99 se satura el 4–11 % del rosetón y se pone negro el 7–13 % del arco izquierdo (se pierden las vigas de madera). 0.1/99.9 no satura el rosetón, deja en 0 solo el 1.6 % del arco y sube el rango a 0.84.
+- eps (comparado con eps = 1e-8 · max(Y), que es prácticamente log(Y) porque Y no tiene ceros):
+  - 1e-6: cambio máximo 0.012; el cambio promedio es −0.0105 con std 0.0021, o sea casi un desplazamiento uniforme hacia abajo (≈ 2.7 niveles de 255) que no cambia la estructura. Pasa porque eps sube un poco los valores más oscuros, y con eso sube el percentil 0.1 que se usa para normalizar.
+  - 1e-4: cambio máximo 0.21, promedio −0.18 con std 0.05: oscurece los tonos medios y comprime las sombras. Ya es visible.
+  - Se mantuvo 1e-6 porque está en la zona donde el resultado casi no depende de eps. Con 1e-8 L sería idéntica a log(Y) normalizado; la diferencia con lo usado es ese desplazamiento de ~0.01.
+
+#### test_p1_barrido_alpha
+
+- α = 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5. % de coeficientes de detalle conservados: 80 / 67 / 43 / 22 / 12 / 6.5 / 2.2 / 0.9 / 0.4 % (pirámide) y 83 / 71 / 46 / 24 / 12 / 6.2 / 2.0 / 0.8 / 0.4 % (starlet).
+- Con α ≤ 0.02 el RMSE es < 0.003 y en el zoom no se distingue de L. Con 0.05 el cambio es medible (RMSE ≈ 0.009) pero todavía leve. Con 0.1 desaparece la textura y quedan las columnas, con 0.2 se van la baranda y parte de las columnas y los artefactos ya se notan, y con 0.4 solo quedan los bordes más fuertes. Entre 0.4 y 0.5 casi no cambia nada: la curva de RMSE se aplana.
+- Criterio: cubrir esas etapas con α que se duplican (0.05 → 0.1 → 0.2 → 0.4). El % conservado baja 1.9–2.0, 3.4–3.8 y 7.4–7.5 veces de un α al siguiente. 0.15 o 0.3 también servirían; usar una serie que se duplica es una elección para que los pasos sean parejos en escala log.
+
+#### test_p1_barrido_ganancias
+
+- Cada familia escalada como g = 1 + k·(g_base − 1), con k = 0.5, 1 y 2, para cambiar solo la intensidad y no a qué escalas se aplica:
+
+  | familia | k | g | % fuera de [0, 1] (pir / sta) | RMSE con L (pir / sta) | % del rosetón > 1 (pir / sta) |
+  |---|---|---|---|---|---|
+  | finas | 0.5 | [1.5, 1.25, 1, 1, 1] | 0.66 / 0.49 | 0.017 / 0.014 | 0.8 / 0.4 |
+  | finas | 1 | [2, 1.5, 1, 1, 1] | 1.65 / 1.15 | 0.034 / 0.028 | 7.7 / 4.7 |
+  | finas | 2 | [3, 2, 1, 1, 1] | 4.26 / 2.98 | 0.068 / 0.056 | 27.3 / 20.4 |
+  | gruesas | 0.5 | [1, 1, 1.25, 1.5, 1.5] | 2.85 / 2.20 | 0.029 / 0.026 | 19.8 / 14.2 |
+  | gruesas | 1 | [1, 1, 1.5, 2, 2] | 5.73 / 5.00 | 0.057 / 0.052 | 46.1 / 38.4 |
+  | gruesas | 2 | [1, 1, 2, 3, 3] | 10.03 / 9.19 | 0.115 / 0.104 | 62.3 / 52.0 |
+
+  (rosetón = caja de filas 100–184 y columnas 140–228; en L el 15.8 % de esa caja ya está sobre 0.9)
+- El RMSE crece proporcional a k (el cambio es (g_j − 1)·capa), pero el % fuera de rango y la saturación del rosetón crecen más rápido.
+- En `barrido_ganancias_zonas.png`: con finas k = 0.5 el realce es apenas visible; con k = 1 se ven claramente los plomos y figuras de los vitrales y todavía se ve natural; con k = 2 los vitrales quedan blancos y negros, con aspecto de grabado y mucho grano. Con gruesas k = 0.5 el rosetón ya se aclara y empieza el halo; con k = 1 el halo es claro y los rayos siguen visibles aunque más delgados; con k = 2 el rosetón queda completamente blanco, los rayos casi desaparecen y el anillo oscuro es muy fuerte.
+- Criterio: la intensidad donde el efecto se ve claramente sin destruir la estructura que se quiere mostrar. Eso es k = 1 en las dos familias, que además usan los mismos valores de ganancia (1.5 y 2) en escalas opuestas, así el criterio es el mismo. Para gruesas, k = 0.5 también deja ver el halo; se usó k = 1 para que las dos familias tengan la misma intensidad.

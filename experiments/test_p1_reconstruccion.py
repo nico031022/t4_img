@@ -3,6 +3,7 @@ import time
 
 import numpy as np
 import matplotlib.pyplot as plt
+import cv2
 
 from src.comun import calcular_rmse
 from src.pregunta1 import RUTA_IMAGEN_P1
@@ -13,6 +14,8 @@ from src.pregunta1 import reconstruir_piramide
 from src.pregunta1 import starlet
 from src.pregunta1 import reconstruir_starlet
 from src.pregunta1 import filtro_a_trous
+from src.pregunta1 import suavizar
+from src.pregunta1 import expandir
 
 
 CARPETA_SALIDA = Path("results/pregunta1/reconstruccion")
@@ -117,6 +120,39 @@ def graficar_reconstruccion(
     print(f"Guardado: {ruta_salida}")
 
 
+def verificar_filtros(L):
+
+    # revisa las dos cosas en que se apoya la implementacion:
+    # 1. convolucion_1d / suavizar dan lo mismo que la convolucion separable de opencv
+    #    con el mismo borde (BORDER_REFLECT_101 = reflejo sin repetir el borde)
+    # 2. expandir deja una imagen constante igual (por eso el factor 4)
+    lineas = []
+    lineas.append("Verificacion de los filtros")
+
+    for j in range(1, N_ESCALAS + 1):
+
+        paso = 2**(j - 1)
+        h = filtro_a_trous(paso)
+
+        propia = suavizar(L, h)
+        referencia = cv2.sepFilter2D(L, cv2.CV_64F, h, h, borderType=cv2.BORDER_REFLECT_101)
+
+        lineas.append(f"  suavizar con paso {paso:2d} vs cv2.sepFilter2D: diferencia maxima {np.max(np.abs(propia - referencia)):.2e}")
+
+    valor = 0.3
+
+    for alto, ancho in [(L.shape[0], L.shape[1]), (ALTO_IMPAR, ANCHO_IMPAR)]:
+
+        # la imagen chica tiene la mitad de filas y columnas (redondeando hacia arriba)
+        chica = valor * np.ones(((alto + 1) // 2, (ancho + 1) // 2))
+
+        grande = expandir(chica, alto, ancho)
+
+        lineas.append(f"  expandir constante {valor} a {alto} x {ancho}: diferencia maxima con {valor}: {np.max(np.abs(grande - valor)):.2e}")
+
+    return lineas
+
+
 def main():
 
     CARPETA_SALIDA.mkdir(
@@ -152,6 +188,9 @@ def main():
 
     tamanos_impar = [d.shape for d in detalles_impar]
 
+    # 4. verificar la convolucion y expandir
+    lineas_filtros = verificar_filtros(L)
+
     lineas = []
     lineas.append("Reconstruccion P1")
     lineas.append(f"  imagen: {RUTA_IMAGEN_P1}, {L.shape[0]} x {L.shape[1]}, L en [{np.min(L):.1f}, {np.max(L):.1f}]")
@@ -173,6 +212,8 @@ def main():
     lineas.append(f"Recorte impar {ALTO_IMPAR} x {ANCHO_IMPAR} (piramide)")
     lineas.append(f"  tamanos de las capas: {tamanos_impar}, residuo {residuo_impar.shape}")
     lineas.append(f"  RMSE: {rmse_impar:.3e}")
+    lineas.append("")
+    lineas.extend(lineas_filtros)
 
     print("")
     for linea in lineas:
