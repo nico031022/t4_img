@@ -1,0 +1,39 @@
+Reconstruccion P1
+  imagen: images/profesor/memorial.hdr, 768 x 512, L en [0.0, 1.0]
+  escalas de detalle: 5 + residuo
+  filtro: B3 = [1, 4, 6, 4, 1] / 16, bordes por reflejo
+  piramide: REDUCE = B3 + 1 de cada 2, U = insertar ceros + 4 * B3
+  starlet j = 1: filtro de largo 5 (16 * h = [1, 4, 6, 4, 1])
+  starlet j = 2: filtro de largo 9 (16 * h = [1, 0, 4, 0, 6, 0, 4, 0, 1])
+  starlet j = 3: filtro de largo 17 (16 * h = [1, 0, 0, 0, 4, 0, 0, 0, 6, 0, 0, 0, 4, 0, 0, 0, 1])
+  starlet j = 4: filtro de largo 33 (16 * h = [1, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 1])
+  starlet j = 5: filtro de largo 65 (16 * h = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+
+Capa        piramide (tamano, coeficientes)     starlet (tamano, coeficientes)
+  j = 1      768 x  512   393216                   768 x  512   393216
+  j = 2      384 x  256    98304                   768 x  512   393216
+  j = 3      192 x  128    24576                   768 x  512   393216
+  j = 4       96 x   64     6144                   768 x  512   393216
+  j = 5       48 x   32     1536                   768 x  512   393216
+  residuo     24 x   16      384                   768 x  512   393216
+  total                 524160                             2359296
+  total / pixeles de la imagen   1.3330                     6.0000
+
+Error de reconstruccion                 piramide       starlet
+  RMSE                                  6.177e-19      1.515e-17
+  error absoluto maximo                 6.245e-17      2.220e-16
+  tiempo de descomposicion              0.072 s       0.097 s
+  epsilon de float64 (referencia)       2.220e-16
+
+Recorte impar 767 x 511 (piramide)
+  tamanos de las capas: [(767, 511), (384, 256), (192, 128), (96, 64), (48, 32)], residuo (24, 16)
+  RMSE: 6.210e-19
+
+Verificacion de los filtros
+  suavizar con paso  1 vs cv2.sepFilter2D: diferencia maxima 3.33e-16
+  suavizar con paso  2 vs cv2.sepFilter2D: diferencia maxima 3.33e-16
+  suavizar con paso  4 vs cv2.sepFilter2D: diferencia maxima 3.33e-16
+  suavizar con paso  8 vs cv2.sepFilter2D: diferencia maxima 3.33e-16
+  suavizar con paso 16 vs cv2.sepFilter2D: diferencia maxima 3.33e-16
+  expandir constante 0.3 a 768 x 512: diferencia maxima con 0.3: 5.55e-17
+  expandir constante 0.3 a 767 x 511: diferencia maxima con 0.3: 5.55e-17

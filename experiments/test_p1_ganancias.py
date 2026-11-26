@@ -34,6 +34,11 @@ FILA_PERFIL = 140
 COL_INICIO_PERFIL = 64
 COL_FIN_PERFIL = 320
 
+# tramos del perfil que se miden en ganancias.txt (columnas [inicio, fin))
+TRAMOS_ANILLO = [(100, 131), (235, 261)]      # anillo oscuro a cada lado del roseton (halo)
+TRAMO_CENTRO = (170, 195)                     # centro oscuro del roseton
+TRAMOS_INTERIOR = [(140, 165), (195, 226)]    # interior claro del roseton
+
 
 def texto_ganancias(ganancias):
 
@@ -74,6 +79,50 @@ def aplicar_y_reconstruir(
     return resultados
 
 
+def medidas_perfil(
+    L,
+    resultados,
+):
+
+    # numeros del perfil de la fila FILA_PERFIL, para no leerlos a ojo del grafico
+    fila = FILA_PERFIL
+
+    lineas = []
+    lineas.append("")
+    lineas.append(f"Perfil de la fila {fila} (ganancias_perfil.png)")
+
+    for c0, c1 in TRAMOS_ANILLO:
+
+        tramo = L[fila, c0:c1]
+        lineas.append(f"  anillo columnas [{c0}, {c1}): L promedio {np.mean(tramo):.3f}, min {np.min(tramo):.3f}")
+
+        for r in resultados:
+            tramo_p = r["L_piramide"][fila, c0:c1]
+            tramo_s = r["L_starlet"][fila, c0:c1]
+            lineas.append(f"    {r['nombre']:8s} piramide promedio {np.mean(tramo_p):.3f}, min {np.min(tramo_p):.3f}   starlet promedio {np.mean(tramo_s):.3f}, min {np.min(tramo_s):.3f}")
+
+    c0, c1 = TRAMO_CENTRO
+    columnas = np.arange(c0, c1)
+
+    tramo = L[fila, c0:c1]
+    lineas.append(f"  centro del roseton columnas [{c0}, {c1}): L min {np.min(tramo):.3f} en la columna {columnas[np.argmin(tramo)]}")
+
+    for r in resultados:
+        tramo_p = r["L_piramide"][fila, c0:c1]
+        tramo_s = r["L_starlet"][fila, c0:c1]
+        lineas.append(f"    {r['nombre']:8s} piramide min {np.min(tramo_p):.3f} (columna {columnas[np.argmin(tramo_p)]})   starlet min {np.min(tramo_s):.3f} (columna {columnas[np.argmin(tramo_s)]})")
+
+    for c0, c1 in TRAMOS_INTERIOR:
+
+        tramo = L[fila, c0:c1]
+        lineas.append(f"  interior columnas [{c0}, {c1}): L max {np.max(tramo):.3f}")
+
+        for r in resultados:
+            lineas.append(f"    {r['nombre']:8s} piramide max {np.max(r['L_piramide'][fila, c0:c1]):.3f}   starlet max {np.max(r['L_starlet'][fila, c0:c1]):.3f}")
+
+    return lineas
+
+
 def guardar_tabla(
     L,
     resultados,
@@ -102,6 +151,8 @@ def guardar_tabla(
         lineas.append(f"  std (contraste global)       {np.std(L_p):.4f}              {np.std(L_s):.4f}")
         lineas.append(f"  RMSE con L (cuanto cambia)   {calcular_rmse(L, L_p):.4f}              {calcular_rmse(L, L_s):.4f}")
         lineas.append(f"  piramide - starlet: promedio de |dif| {np.mean(np.abs(diferencia)):.4f}, max |dif| {np.max(np.abs(diferencia)):.4f}")
+
+    lineas.extend(medidas_perfil(L, resultados))
 
     print("")
     for linea in lineas:

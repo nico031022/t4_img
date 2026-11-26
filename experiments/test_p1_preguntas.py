@@ -231,6 +231,22 @@ def guardar_tabla(
 
         lineas.append(f"   {j + 1}      [{f_min:.4f}, {f_max:.4f}]   {np.std(comp_piramide[j]):.4f}        {np.std(comp_starlet[j]):.4f}       |  {bp['en_banda']:5.1f} / {bs['en_banda']:5.1f}          {bp['sobre_banda']:5.1f} / {bs['sobre_banda']:5.1f}        {bp['bajo_banda']:5.1f} / {bs['bajo_banda']:5.1f}       {bp['centroide']:.4f} / {bs['centroide']:.4f}")
 
+    # potencia lejos de la banda (0.15 a 0.45 ciclos/pixel) para las capas 3 a 5
+    lineas.append("")
+    lineas.append("   lejos de la banda (0.15 a 0.45 ciclos/pixel), capas 3 a 5:")
+
+    for j in range(2, N_ESCALAS):
+
+        f, promedio_p, _, _ = espectro_radial(comp_piramide[j])
+        _, promedio_s, _, _ = espectro_radial(comp_starlet[j])
+
+        lejos = (f >= 0.15) & (f <= 0.45)
+
+        ordenes = np.log10(np.max(promedio_p) / np.max(promedio_p[lejos]))
+        razon = np.median(promedio_p[lejos] / promedio_s[lejos])
+
+        lineas.append(f"   capa {j + 1}: maximo lejos de la banda {ordenes:.1f} ordenes de magnitud bajo el pico (piramide), potencia piramide / starlet (mediana) {razon:.1f}")
+
     lineas.append("")
     lineas.append("3. Desplazamiento horizontal de s pixeles")
     lineas.append(f"   % de cambio de cada componente despues de alinear: 100 * ||comp_mov(x) - comp_0(x + s)|| / ||comp_0||, sin {MARGEN} pixeles de borde")

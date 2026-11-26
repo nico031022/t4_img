@@ -1,0 +1,13 @@
+Capas de la P1
+  imagen: images/profesor/memorial.hdr, 5 escalas de detalle + residuo
+  escala de visualizacion de la capa j: [-lim_j, lim_j], lim_j = percentil 99.5 de |coef| de las dos representaciones juntas
+
+Capa   tamano piramide   lim_j      max|d_j|   std(d_j)  |  tamano starlet   max|w_j|   std(w_j)   std(d_j)/std(w_j)
+  1     768 x  512     0.1132     0.2635     0.0274   |   768 x  512     0.2163     0.0213     1.29
+  2     384 x  256     0.0842     0.2438     0.0255   |   768 x  512     0.2005     0.0188     1.35
+  3     192 x  128     0.0821     0.2364     0.0275   |   768 x  512     0.1761     0.0199     1.38
+  4      96 x   64     0.1008     0.2606     0.0317   |   768 x  512     0.2033     0.0226     1.41
+  5      48 x   32     0.1345     0.2951     0.0396   |   768 x  512     0.2465     0.0276     1.43
+
+Residuo piramide: 24 x 16, valores en [0.041, 0.717], promedio 0.2949
+Residuo starlet:  768 x 512, valores en [0.041, 0.755], promedio 0.2995

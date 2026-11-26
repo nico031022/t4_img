@@ -1,0 +1,17 @@
+Barrido de la compresion log de la P1
+  imagen: images/profesor/memorial.hdr, Y entre 6.198e-04 y 2.271e+02
+  valores usados en la P1: percentiles 0.1 y 99.9, eps = 1e-06 * max(Y)
+
+Percentiles (eps = 1e-06 * max(Y))
+  p_bajo  p_alto   % en 0   % en 1   promedio   std     rango p1-p99   % roseton en 1   % arco oscuro en 0
+      0     100    0.00     0.00    0.283     0.117   0.694            0.00             0.00
+    0.1    99.9    0.10     0.10    0.299     0.141   0.841            0.00             1.62
+    0.5    99.5    0.50     0.50    0.322     0.157   0.942            4.21             7.43
+      1      99    1.00     1.00    0.333     0.165   1.000           10.92            12.99
+
+eps (percentiles 0.1 y 99.9), comparado con eps = 1e-08 * max(Y)
+  (std de L - L_ref chica = es casi un desplazamiento uniforme, no cambia la estructura)
+  eps relativo   eps          max |L - L_ref|   promedio de L - L_ref   std de L - L_ref   % con |L - L_ref| > 0.01
+     1e-08       2.27e-06     0.0000            +0.0000                 0.0000               0.00 %
+     1e-06       2.27e-04     0.0121            -0.0105                 0.0021              78.86 %
+    0.0001       2.27e-02     0.2130            -0.1790                 0.0504              99.52 %

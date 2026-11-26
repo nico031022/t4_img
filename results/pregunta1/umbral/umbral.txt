@@ -1,0 +1,52 @@
+Umbral duro P1
+  imagen: images/profesor/memorial.hdr, 768 x 512, 5 escalas de detalle + residuo
+  T_j = alpha * max|d_j| en cada capa, se conserva |d| > T_j, el residuo no se toca
+  alpha: [0.05, 0.1, 0.2, 0.4]
+
+alpha = 0.05
+  capa    T_j piramide   % conservado piramide  |  T_j starlet   % conservado starlet
+  1       0.0132          40.93 %               |  0.0108         38.17 %
+  2       0.0122          46.08 %               |  0.0100         41.11 %
+  3       0.0118          52.66 %               |  0.0088         51.38 %
+  4       0.0130          55.27 %               |  0.0102         50.94 %
+  5       0.0148          58.27 %               |  0.0123         50.15 %
+  % de todos los coeficientes de detalle conservados: piramide 42.67 %   starlet 46.35 %
+  coeficientes distintos de 0 (detalle + residuo): piramide 223869 (0.569 pixeles)   starlet 1304480 (3.317 pixeles)
+  RMSE con L: piramide 0.0088   starlet 0.0098
+  valores reconstruidos: piramide [-0.007, 1.004]   starlet [-0.017, 1.010]
+
+alpha = 0.1
+  capa    T_j piramide   % conservado piramide  |  T_j starlet   % conservado starlet
+  1       0.0264          21.20 %               |  0.0216         19.15 %
+  2       0.0244          23.33 %               |  0.0200         19.78 %
+  3       0.0236          29.03 %               |  0.0176         27.66 %
+  4       0.0261          29.65 %               |  0.0203         26.89 %
+  5       0.0295          31.32 %               |  0.0246         24.29 %
+  % de todos los coeficientes de detalle conservados: piramide 22.09 %   starlet 23.55 %
+  coeficientes distintos de 0 (detalle + residuo): piramide 116104 (0.295 pixeles)   starlet 856315 (2.178 pixeles)
+  RMSE con L: piramide 0.0222   starlet 0.0235
+  valores reconstruidos: piramide [-0.014, 1.011]   starlet [-0.023, 1.010]
+
+alpha = 0.2
+  capa    T_j piramide   % conservado piramide  |  T_j starlet   % conservado starlet
+  1       0.0527           6.20 %               |  0.0433          5.40 %
+  2       0.0488           6.81 %               |  0.0401          5.29 %
+  3       0.0473           8.39 %               |  0.0352          7.87 %
+  4       0.0521           7.88 %               |  0.0407          6.33 %
+  5       0.0590          10.03 %               |  0.0493          5.86 %
+  % de todos los coeficientes de detalle conservados: piramide 6.45 %   starlet 6.15 %
+  coeficientes distintos de 0 (detalle + residuo): piramide 34152 (0.087 pixeles)   starlet 514121 (1.307 pixeles)
+  RMSE con L: piramide 0.0479   starlet 0.0472
+  valores reconstruidos: piramide [-0.045, 1.030]   starlet [-0.031, 1.010]
+
+alpha = 0.4
+  capa    T_j piramide   % conservado piramide  |  T_j starlet   % conservado starlet
+  1       0.1054           0.91 %               |  0.0865          0.78 %
+  2       0.0975           0.62 %               |  0.0802          0.41 %
+  3       0.0945           0.86 %               |  0.0704          0.73 %
+  4       0.1043           1.22 %               |  0.0813          0.92 %
+  5       0.1181           1.82 %               |  0.0986          1.32 %
+  % de todos los coeficientes de detalle conservados: piramide 0.86 %   starlet 0.83 %
+  coeficientes distintos de 0 (detalle + residuo): piramide 4904 (0.012 pixeles)   starlet 409564 (1.042 pixeles)
+  RMSE con L: piramide 0.0705   starlet 0.0654
+  valores reconstruidos: piramide [-0.015, 1.017]   starlet [-0.007, 1.000]
