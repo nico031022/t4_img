@@ -140,3 +140,40 @@ Los valores de arriba primero se eligieron probando algunos candidatos con scrip
 2. **Umbral duro:** al subir α desaparecen primero las estructuras de bajo contraste en todas las escalas (textura de medallones, friso y escalones con α = 0.1; con 0.2 de la baranda y las columnas quedan solo fragmentos), porque T_j es relativo al máximo de cada capa y ese máximo lo ponen el rosetón y los vitrales. Los artefactos son distintos: en la pirámide, manchas difusas pegadas a la grilla y bordes dentados (`expandir` convierte cada coeficiente aislado en una campana B3 y se rompe la cancelación del aliasing entre capas); en la starlet, terrazas con saltos bruscos (el borde de la máscara aparece directo porque la reconstrucción es solo una suma).
 3. **Ganancias:** con escalas finas se marcan rayos y nervios del rosetón, plomos y figuras de los vitrales, bordes de escalones y baranda, y también el grano de la cúpula; con escalas gruesas cambia el contraste entre zonas grandes: el rosetón y los vitrales se aclaran (saturan), aparece un halo oscuro a su alrededor (perfil de la fila 140: el promedio del anillo baja de 0.28–0.31 a 0.19–0.25) y los arcos ganan volumen. La pirámide cambia más la imagen con las mismas g_j y su halo es más ancho y con forma de la grilla gruesa.
 4. **Desplazamiento de un píxel:** en la starlet los coeficientes solo se desplazan un píxel (cambio 0 % después de alinear): se aplica el mismo filtro en todas las posiciones y no se descarta ninguna muestra. En la pirámide no: cada reducción se queda con 1 de cada 2 muestras, y cuáles quedan depende de dónde cae la imagen respecto a la grilla. La componente j solo se repite cuando el desplazamiento es múltiplo de 2^j; con s = 1 cambia 0.7–7.5 % según la capa. La suma de todas las capas sí se desplaza exactamente (es la imagen), así que esos cambios son aliasing que se cancela entre capas.
+
+## P2: compresión HDR y recuperación de color
+
+### Decisiones (y de dónde salen)
+
+- **Imágenes:** `cathedral.tif` (1023 × 767) y `belgium.tif` (769 × 1025). La primera tiene vitrales con colores muy intensos y una lámpara que ya viene saturada en el archivo (540 píxeles, 0.069 %, con los tres canales en 5616). La segunda tiene puertas y ventanas con el exterior mucho más claro que el interior. Las dos tienen ~4.2 décadas entre los percentiles 0.1 y 99.9.
+- **Luminancia:** la misma de la P1 (fila Y de RGB → XYZ de la clase 4).
+- **Normalización:** cada imagen se divide por su max(Y). cathedral llega a 5616 y belgium a 0.65, y los métodos usan eps fijos (1e-6 en el homomórfico, 1e-12 en Durand); dividiendo por max(Y) las dos quedan con Y en (0, 1] y esos eps valen lo mismo en ambas. Dividir todos los canales por el mismo número no cambia las razones entre canales, o sea no cambia el color.
+- **Parámetros de los métodos:** los de la cápsula de HDR, fijos en toda la P2 (el enunciado dice que no se evalúa optimizarlos):
+  - homomórfico: γH = 1.5, γL = 0.25, D0 = 40, c = 1, eps = 1e-6, salida reescalada con los percentiles 0.5 y 99 (`homomorfico_hdr` de la cápsula).
+  - Durand: σs = 2 % del lado mayor, σr = 0.4 (en log10 Y), contraste = 30 (`durand` de la cápsula), bilateral de OpenCV.
+- **Implementación:** `src/pregunta2.py` separa la parte de luminancia de la de color (en la cápsula `homomorfico_hdr` y `durand` devuelven directamente la imagen en color con `recolorear`). `test_p2_luminancia_hdr` compara con la versión de la cápsula: diferencia 0 en el homomórfico y ~2e-7 en Durand (la cápsula hace la resta del detalle en float32 y aquí en float64).
+- **Mostrar:** las imágenes son lineales, se muestran con gamma 2.2 y recortadas a [0, 1] (`a_pantalla` de la cápsula). El recorte es solo para mostrar.
+- **Zonas para los recortes** (`ZONAS_P2`, elegidas mirando la imagen con una grilla, múltiplos de 16):
+  - cathedral color: filas 640–800, columnas 240–400 (figuras del vitral: rojo, verde, magenta, cian).
+  - cathedral transición: filas 96–256, columnas 320–480 (lámpara encendida contra el arco oscuro, 3.5 décadas en la zona).
+  - belgium color: filas 176–336, columnas 608–768 (letrero oscuro con franjas roja y verde). La imagen tiene pocos colores intensos y este es el más fuerte.
+  - belgium transición: filas 192–352, columnas 320–480 (marco de la puerta contra el patio, 3.4 décadas).
+
+### test_p2_imagenes
+
+- Con una sola "exposición" lineal (Y / p99 y gamma) los colores se ven reales pero la lámpara y las ventanas quedan quemadas y el resto muy oscuro. Con la compresión log global y color C / Y (β = 1) se ve todo, pero los colores de cathedral quedan muy saturados (magenta y cian casi fluorescentes): al comprimir mucho la luminancia de las zonas oscuras y mantener las razones entre canales, la saturación relativa aumenta (es lo que se estudia en la P2).
+- Ningún canal tiene píxeles en 0 en los `.tif` (en `belgium.hdr` sí había, por eso se usa el `.tif`).
+
+### test_p2_luminancia_hdr
+
+- Décadas entre los percentiles 1 y 99 (en el homomórfico se mide en g = exp(s), antes de reescalar, porque al reescalar se resta el percentil 0.5 y los oscuros quedan casi en 0):
+
+  | | Y | homomórfico | Durand |
+  |---|---|---|---|
+  | cathedral | 3.74 | 2.72 | 1.61 |
+  | belgium | 3.46 | 2.34 | 1.24 |
+
+- Durand deja la capa base con log10(30) = 1.48 décadas (venía de 4.21 en cathedral y 5.12 en belgium, k = 0.351 y 0.288) y no toca el detalle (std 0.11–0.12 en log10). Comprime mucho más que el homomórfico.
+- Dentro de las zonas el homomórfico casi no comprime y a veces aumenta el rango (cathedral color: 2.22 → 3.00 décadas), porque γH = 1.5 amplifica las frecuencias altas, o sea el contraste local. Durand lleva todas las zonas a ~1 década.
+- Halos: en el homomórfico el interior de los paneles de la lámpara queda oscuro con los bordes claros, el vitral queda con los plomos negros, y en belgium los marcos de las puertas quedan oscuros con un halo contra el exterior. Es lo de la clase 20: un borde fuerte de iluminación tiene energía en frecuencias altas y el filtro lo trata como detalle. En Durand la lámpara queda pareja y el contraste se ve natural; en la capa de detalle se ven anillos finos en el borde de los paneles de la lámpara (los halos finos del bilateral que menciona la cápsula), pero en Y' casi no se notan.
+- Valores fuera de [0, 1]: el homomórfico queda recortado por construcción (0.5 % en 0 y 1 % en 1, por los percentiles del reescalado). Durand deja el máximo de la base en 1, pero el detalle positivo lo pasa: 2.74 % (cathedral) y 1.11 % (belgium) de los píxeles con Y' > 1, hasta 2.2–2.4. Esto va a importar al reconstruir el color.
