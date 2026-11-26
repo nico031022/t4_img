@@ -159,3 +159,125 @@ def durand_luminancia(Y):
     Y_nueva = 10**(k * (base - np.max(base)) + detalle)
 
     return Y_nueva, base, detalle, k
+
+
+# para el cambio de tono solo se usan pixeles con S > UMBRAL_S_TONO en las dos imagenes:
+# en un pixel casi gris el tono casi no esta definido (clase 4: si delta = 0, H = 0 por convencion)
+# y cambia mucho con muy poco ruido (ver test_p2_medidas)
+UMBRAL_S_TONO = 0.1
+
+
+def rgb_a_hsv(rgb):
+
+    # formulas de la clase 4 (RGB a HSV), con R, G y B ya en [0, 1] (sin dividir por 255)
+    R = rgb[:, :, 0]
+    G = rgb[:, :, 1]
+    B = rgb[:, :, 2]
+
+    c_max = np.max(rgb, axis=2)
+    c_min = np.min(rgb, axis=2)
+    delta = c_max - c_min
+
+    # 1. tono H en grados; si delta = 0 queda en 0
+    H = np.zeros(c_max.shape)
+
+    con_color = delta > 0
+
+    # se divide por 1 donde delta = 0, para no dividir por cero (esos pixeles no se usan)
+    delta_seguro = np.where(con_color, delta, 1)
+
+    max_es_R = con_color & (c_max == R)
+    max_es_G = con_color & (c_max == G) & (~max_es_R)
+    max_es_B = con_color & (~max_es_R) & (~max_es_G)
+
+    H[max_es_R] = 60 * (((G - B) / delta_seguro)[max_es_R] % 6)
+    H[max_es_G] = 60 * (((B - R) / delta_seguro)[max_es_G] + 2)
+    H[max_es_B] = 60 * (((R - G) / delta_seguro)[max_es_B] + 4)
+
+    # 2. saturacion S = delta / c_max (0 si c_max = 0)
+    c_max_seguro = np.where(c_max > 0, c_max, 1)
+    S = np.where(c_max > 0, delta / c_max_seguro, 0)
+
+    # 3. valor V = c_max
+    V = c_max
+
+    return H, S, V
+
+
+def hsv_a_rgb(
+    H,
+    S,
+    V,
+):
+
+    # formulas de la clase 4 (HSV a RGB), con 0 <= H < 360 y S, V en [0, 1]
+    C = V * S
+    X = C * (1 - np.abs((H / 60) % 2 - 1))
+    m = V - C
+
+    # sector de 60 grados en que cae H (0 a 5)
+    sector = np.floor(H / 60).astype(int) % 6
+
+    R1 = np.zeros(H.shape)
+    G1 = np.zeros(H.shape)
+    B1 = np.zeros(H.shape)
+
+    # (R', G', B') en cada sector, igual que la tabla de la clase
+    tabla = [
+        (C, X, 0 * C),
+        (X, C, 0 * C),
+        (0 * C, C, X),
+        (0 * C, X, C),
+        (X, 0 * C, C),
+        (C, 0 * C, X),
+    ]
+
+    for k in range(6):
+
+        en_sector = sector == k
+
+        R1[en_sector] = tabla[k][0][en_sector]
+        G1[en_sector] = tabla[k][1][en_sector]
+        B1[en_sector] = tabla[k][2][en_sector]
+
+    rgb = np.stack([R1 + m, G1 + m, B1 + m], axis=2)
+
+    return rgb
+
+
+def diferencia_tono(
+    H1,
+    H2,
+):
+
+    # el tono es un angulo: entre 350 y 10 grados hay 20 grados, no 340
+    diferencia = np.abs(H1 - H2) % 360
+
+    diferencia = np.minimum(diferencia, 360 - diferencia)
+
+    return diferencia
+
+
+def medidas_color(
+    rgb_antes,
+    rgb_despues,
+):
+
+    # medidas en RGB lineal: S y H solo dependen de las razones entre canales,
+    # asi que se puede comparar el HDR original con la imagen procesada aunque tengan otra escala
+    H_antes, S_antes, _ = rgb_a_hsv(rgb_antes)
+    H_despues, S_despues, _ = rgb_a_hsv(rgb_despues)
+
+    # el tono solo se compara donde las dos imagenes tienen color
+    con_color = (S_antes > UMBRAL_S_TONO) & (S_despues > UMBRAL_S_TONO)
+
+    cambio = diferencia_tono(H_antes, H_despues)
+
+    medidas = {
+        "S_antes": np.mean(S_antes),
+        "S_despues": np.mean(S_despues),
+        "cambio_tono": np.mean(cambio[con_color]),
+        "pixeles_tono": 100 * np.mean(con_color),
+    }
+
+    return medidas
