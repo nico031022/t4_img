@@ -185,3 +185,29 @@ Los valores de arriba primero se eligieron probando algunos candidatos con scrip
 - **Se mide en RGB lineal** (antes de la gamma de pantalla): el original es HDR y no tiene una versión "en pantalla" con la que comparar. S = Δ / Cmax y H solo dependen de las razones entre canales, así que multiplicar la imagen por una constante no los cambia (revisado: E vs 7E da diferencias de 1e-13 grados y 2e-16). Por eso se puede comparar el HDR original con la imagen procesada aunque tengan otra escala. Ojo: en lineal la S es más alta que la que se ve en pantalla (la gamma acerca min y max); el HDR original da S promedio 0.59 (cathedral) y 0.43 (belgium). Lo que importa es comparar siempre en lineal.
 - **Umbral para el tono:** en un píxel casi gris el tono casi no está definido (clase 4: con Δ = 0 se pone H = 0 por convención) y cambia mucho con muy poco ruido. Para comprobarlo se guardó la vista log global en 8 bits (gamma 2.2) y se midió cuánto cambia H solo por redondear: con S < 0.02 cambia 6–8°, con S entre 0.05 y 0.1 1.3–2.4°, y con S > 0.1 menos de 1.2° (0.2–0.5° en la mayoría de los píxeles). Se usa S > 0.1 en las dos imágenes; así queda afuera solo el ~2 % de los píxeles (98.1 % y 97.8 % se usan).
 - En el mapa de H de cathedral, el interior de la lámpara aparece con ruido: son los píxeles saturados en el archivo (los tres canales en el máximo, S ≈ 0).
+
+### test_p2_rgb_por_canal
+
+- **Qué se hizo:** el enunciado pide "mantenga esos parámetros fijos y aplíquelos a las componentes RGB para usar como imagen de comparación". Lo más directo es usar exactamente la misma función que se usa para la luminancia y pasarle R, G y B por separado, como si cada uno fuera una luminancia (`aplicar_por_canal`). La función es la de la cápsula completa, así que cada canal pasa también por su normalización: en el homomórfico, `reescalar` con los percentiles 0.5 y 99 de ese canal; en Durand, el k y el máximo de la base de ese canal. No se agregó nada que no esté en la cápsula.
+- **Con qué se compara:** el mismo método solo en la luminancia y el color con la razón C / Y (β = 1, `color_por_razon`, que es el `recolorear` de la cápsula con s = 1 y el mismo eps = 1e-12). Con β = 1 las razones entre canales se mantienen, así que el tono no debería cambiar salvo donde se recorta.
+- **Resultados** (medidas contra el HDR original):
+
+  | imagen | método | versión | S antes → después | cambio de tono | % recortado |
+  |---|---|---|---|---|---|
+  | cathedral | homomórfico | luminancia | 0.589 → 0.586 | 0.08° | 1.32 |
+  | cathedral | homomórfico | por canal | 0.589 → 0.543 | 28.45° | 0.00 |
+  | cathedral | Durand | luminancia | 0.589 → 0.578 | 0.80° | 10.27 |
+  | cathedral | Durand | por canal | 0.589 → 0.314 | 77.45° | 4.93 |
+  | belgium | homomórfico | luminancia | 0.430 → 0.426 | 0.10° | 1.16 |
+  | belgium | homomórfico | por canal | 0.430 → 0.273 | 27.94° | 0.00 |
+  | belgium | Durand | luminancia | 0.430 → 0.428 | 0.09° | 1.53 |
+  | belgium | Durand | por canal | 0.430 → 0.372 | 135.68° | 1.66 |
+
+- **Lo que se ve:** con la luminancia los colores quedan como en el original (cambio de tono < 1°, y solo donde hubo recorte). Por canal el color cambia en toda la imagen:
+  - homomórfico: la imagen queda más fría, se pierde el tono cálido de la piedra y de las paredes, la lámpara pasa de naranja a rosado claro y el verde del letrero se va hacia cian. B / R promedio pasa de 0.80 a 0.98 en cathedral (en el original es 0.82, pero con la luminancia queda 0.80).
+  - Durand: cambia mucho más. cathedral queda gris azulada y la lámpara casi blanca; belgium queda con un tinte cian en todas las paredes (G / R promedio 1.51, en el original 0.87). El cambio de tono de 136° en belgium es porque las paredes tienen poca saturación (tono ~20–30°, anaranjado) y con un cambio chico en las razones entre canales el tono salta al otro lado (cian, ~180°).
+- **Por qué pasa (con los números de `rgb_por_canal.txt`):** cada canal queda con su propia escala.
+  - Durand belgium: k = 0.309 para R y 0.208 / 0.210 para G y B. Como k = log10(30) / rango de la base, eso quiere decir que la base de G y B tiene más rango (≈ 7.1 décadas contra 4.8 de R) y se comprime más. Como el máximo de la base de cada canal queda en 1, en las zonas que no son las más claras G y B quedan relativamente más altos que R → tinte cian.
+  - homomórfico: los percentiles con que se reescala cada canal son distintos (cathedral p99 de g: 14.6 / 19.8 / 12.2 para R, G, B), o sea cada canal se estira distinto.
+  - En resumen: el método no sabe que R, G y B son partes del mismo color, los trata como tres imágenes distintas y cada una termina con su propia compresión. La razón R : G : B de cada píxel cambia y por eso cambia el tono. Separando luminancia y color, la compresión se calcula una sola vez (en Y) y se aplica igual a los tres canales a través de la razón C / Y. Es la idea del esquema de Durand de la clase 20 (intensidad y color por separado, el color se multiplica al final).
+- **Recorte con la luminancia (β = 1):** cathedral con Durand recorta el 10.27 % de los píxeles, sobre todo por R (8.46 %) y B (5.15 %). Como Y = 0.177 R + 0.813 G + 0.011 B, en un píxel rojo, magenta o azul (vitrales, lámpara naranja) R o B son mayores que Y, la razón C / Y es mayor que 1 y C' = Y' · C / Y se pasa de 1 si Y' es alto. Durand sube mucho los oscuros y deja la parte clara cerca de 1, por eso recorta más que el homomórfico (1.3 %). Hay que tenerlo en cuenta en la estrategia con β: con β > 1 la razón (C / Y)^β crece y debería recortar todavía más.

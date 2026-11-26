@@ -281,3 +281,67 @@ def medidas_color(
     }
 
     return medidas
+
+
+# eps de la razon C / (Y + eps), el mismo de recolorear en la capsula
+# (Y ya esta normalizada a (0, 1] y no tiene ceros, el minimo es ~1e-6)
+EPS_COLOR = 1e-12
+
+
+def comprimir_luminancia(
+    Y,
+    metodo,
+):
+
+    # devuelve solo Y' para el metodo pedido, con los parametros fijos de la capsula
+    if metodo == "homomorfico":
+        Y_nueva = homomorfico_luminancia(Y)
+    elif metodo == "durand":
+        Y_nueva, _, _, _ = durand_luminancia(Y)
+    else:
+        raise ValueError(f"Metodo desconocido: {metodo}")
+
+    return Y_nueva
+
+
+def color_por_razon(
+    E,
+    Y,
+    Y_nueva,
+    beta,
+):
+
+    # C' = Y' * (C / (Y + eps))^beta para C = R, G, B (recolorear de la capsula, con s = beta)
+    razon = E / (Y[:, :, None] + EPS_COLOR)
+
+    rgb = Y_nueva[:, :, None] * razon**beta
+
+    # lo que queda fuera de [0, 1] se recorta (igual que la capsula); se cuenta cuanto es
+    fuera = (rgb < 0) | (rgb > 1)
+    porcentaje_recortado = 100 * np.mean(np.any(fuera, axis=2))
+
+    rgb = np.clip(rgb, 0, 1)
+
+    return rgb, porcentaje_recortado
+
+
+def aplicar_por_canal(
+    E,
+    metodo,
+):
+
+    # imagen de comparacion del enunciado: el mismo metodo, con los mismos parametros,
+    # aplicado a R, G y B por separado como si cada uno fuera una luminancia.
+    # cada canal pasa por la funcion completa de la capsula, incluida su normalizacion
+    # (reescalar en el homomorfico, k y el maximo de la base en Durand)
+    rgb = np.zeros(E.shape)
+
+    for c in range(3):
+        rgb[:, :, c] = comprimir_luminancia(E[:, :, c], metodo)
+
+    fuera = (rgb < 0) | (rgb > 1)
+    porcentaje_recortado = 100 * np.mean(np.any(fuera, axis=2))
+
+    rgb = np.clip(rgb, 0, 1)
+
+    return rgb, porcentaje_recortado
