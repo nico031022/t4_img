@@ -345,3 +345,25 @@ def aplicar_por_canal(
     rgb = np.clip(rgb, 0, 1)
 
     return rgb, porcentaje_recortado
+
+
+def ajustar_saturacion(
+    rgb,
+    factor,
+):
+
+    # segunda estrategia: S' = factor * S en HSV, sin tocar H ni V
+    # rgb es la imagen ya reconstruida (lineal, en [0, 1])
+    H, S, V = rgb_a_hsv(rgb)
+
+    S_nueva = factor * S
+
+    # S tiene que quedar en [0, 1]; lo que se pasa se recorta a 1 y se cuenta
+    porcentaje_recortado = 100 * np.mean(S_nueva > 1)
+
+    S_nueva = np.clip(S_nueva, 0, 1)
+
+    # con S y V en [0, 1] las formulas de la clase dan R, G y B en [0, 1], no hay que recortar mas
+    rgb_nuevo = hsv_a_rgb(H, S_nueva, V)
+
+    return rgb_nuevo, porcentaje_recortado

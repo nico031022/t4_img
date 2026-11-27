@@ -211,3 +211,47 @@ Los valores de arriba primero se eligieron probando algunos candidatos con scrip
   - homomórfico: los percentiles con que se reescala cada canal son distintos (cathedral p99 de g: 14.6 / 19.8 / 12.2 para R, G, B), o sea cada canal se estira distinto.
   - En resumen: el método no sabe que R, G y B son partes del mismo color, los trata como tres imágenes distintas y cada una termina con su propia compresión. La razón R : G : B de cada píxel cambia y por eso cambia el tono. Separando luminancia y color, la compresión se calcula una sola vez (en Y) y se aplica igual a los tres canales a través de la razón C / Y. Es la idea del esquema de Durand de la clase 20 (intensidad y color por separado, el color se multiplica al final).
 - **Recorte con la luminancia (β = 1):** cathedral con Durand recorta el 10.27 % de los píxeles, sobre todo por R (8.46 %) y B (5.15 %). Como Y = 0.177 R + 0.813 G + 0.011 B, en un píxel rojo, magenta o azul (vitrales, lámpara naranja) R o B son mayores que Y, la razón C / Y es mayor que 1 y C' = Y' · C / Y se pasa de 1 si Y' es alto. Durand sube mucho los oscuros y deja la parte clara cerca de 1, por eso recorta más que el homomórfico (1.3 %). Hay que tenerlo en cuenta en la estrategia con β: con β > 1 la razón (C / Y)^β crece y debería recortar todavía más.
+
+### test_p2_barrido_beta y test_p2_beta (estrategia 1: razón de luminancia)
+
+- **Qué se hizo:** C' = Y' · (C / (Y + ε))^β para cada canal (`color_por_razon`, el `recolorear` de la cápsula con s = β), ε = 1e-12 (el de la cápsula) y recorte a [0, 1] (también como la cápsula). La luminancia comprimida Y' se calcula una sola vez por imagen y método, con los parámetros fijos.
+- **Elección de β:**
+  - β = 1: mantiene las razones entre canales (el pedido del enunciado).
+  - β = 0.6: el valor por defecto de `recolorear` en la cápsula; la clase 21 (diapositiva 24, Fattal) dice que se usa entre 0.4 y 0.6.
+  - β = 1.4: para β > 1 no hay un valor en el material del curso, así que se tomó a la misma distancia de 1 que 0.6, y se revisó con el barrido (β de 0.2 a 2.0) que no fuera un caso extremo. El barrido muestra que 0.6 y 1.4 cambian el tono casi lo mismo (2.05 / 1.94° en cathedral con homomórfico, 1.71 / 1.60° en belgium), o sea son "igual de fuertes" hacia cada lado.
+- **Resultados** (contra el HDR original):
+
+  | imagen | método | β = 0.6 | β = 1 | β = 1.4 |
+  |---|---|---|---|---|
+  | cathedral | homomórfico | S 0.422, tono 2.05°, recorte 1.13 % | S 0.586, 0.08°, 1.32 % | S 0.696, 1.94°, 1.61 % |
+  | cathedral | Durand | S 0.419, 2.34°, 6.87 % | S 0.578, 0.80°, 10.27 % | S 0.685, 2.62°, 13.16 % |
+  | belgium | homomórfico | S 0.294, 1.71°, 1.08 % | S 0.426, 0.10°, 1.16 % | S 0.526, 1.60°, 1.24 % |
+  | belgium | Durand | S 0.296, 1.67°, 1.34 % | S 0.428, 0.09°, 1.53 % | S 0.528, 1.62°, 1.86 % |
+
+  (S del original: 0.589 cathedral, 0.430 belgium)
+- **Qué hace β:** es el exponente de la razón C / Y, que es la parte de "color" de cada píxel. Con β = 1 la razón queda igual y la S queda prácticamente la del original. Con β < 1 las razones se acercan a 1 (todos los canales se parecen a Y) y el color se lava: con β = 0.2 la imagen queda casi gris (S 0.17 en cathedral). Con β > 1 las razones se separan y el color se satura.
+- **El tono también cambia un poco con β ≠ 1** (~2° con 0.6 y 1.4, ~4–5° con 0.2 y 2.0), aunque el orden de los canales no cambia: el tono de HSV depende de dónde queda el canal del medio entre el máximo y el mínimo, y al elevar a β esa posición se mueve. Es poco comparado con aplicar el método por canal (28–136°).
+- **Recorte:** crece con β porque (C / Y)^β crece donde C > Y. En belgium y con el homomórfico es chico (1–3 % hasta β = 2), pero en cathedral con Durand pasa de 10.3 % (β = 1) a 13.2 % (β = 1.4) y 21.9 % (β = 2). En el zoom de los vitrales con β = 2 y Durand, los vidrios rojos quedan como manchas rojas planas (se pierde la textura del vidrio) y aparecen bordes magenta en los plomos. Ese es el problema de subir demasiado β: más colores se salen de [0, 1] y al recortar se pierde detalle y cambia el color.
+- **Visualmente:** con β = 0.6 los colores quedan más suaves; en Durand cathedral se ven un poco lavados (pastel). Con β = 1.4 el homomórfico se ve bien en belgium (el letrero rojo se ve más), pero en Durand cathedral los rojos y magentas ya se ven exagerados.
+
+### test_p2_barrido_saturacion y test_p2_saturacion (estrategia 2: S en HSV)
+
+- **Qué se hizo:** se parte de la imagen con la razón de luminancia y β = 1 (mantiene el tono del original), se pasa a HSV con las fórmulas de la clase 4, se multiplica S por un factor sin tocar H ni V y se vuelve a RGB (`ajustar_saturacion`). Se hace en RGB lineal, igual que las medidas.
+- **Valores fuera de rango:** si factor · S > 1, S se recorta a 1 y se cuenta cuántos píxeles. Como S y V quedan en [0, 1], las fórmulas de HSV → RGB de la clase dan R, G, B en [0, 1] y no hay que recortar más. El recorte que ya traía la imagen con β = 1 se mantiene (se reporta aparte).
+- **Factores:** 1 (identidad, el enunciado pide incluirla), 0.7 y 1.2. Para poder comparar con β de forma justa, se eligieron para que den más o menos la misma S promedio que β = 0.6 y β = 1.4. En el barrido (factores de 0.4 a 2.0) los factores que igualan la S son 0.69–0.73 y 1.19–1.24 según la imagen y el método; el promedio de los 4 casos es 0.707 y 1.218 y se redondeó a 0.7 y 1.2.
+- **Comparación con β** (a S promedio parecida):
+
+  | imagen, método | β = 0.6 | S × 0.7 | β = 1.4 | S × 1.2 |
+  |---|---|---|---|---|
+  | cathedral, homomórfico | S 0.422, tono 2.05°, Y 0.0417 | S 0.410, 0.07°, Y 0.0487 | S 0.696, 1.94°, Y 0.0429 | S 0.699, 0.09°, Y 0.0379 |
+  | cathedral, Durand | S 0.419, 2.34°, Y 0.199 | S 0.405, 0.77°, Y 0.245 | S 0.685, 2.62°, Y 0.199 | S 0.691, 0.81°, Y 0.167 |
+  | belgium, homomórfico | S 0.294, 1.71°, Y 0.0760 | S 0.298, 0.09°, Y 0.0804 | S 0.526, 1.60°, Y 0.0762 | S 0.509, 0.11°, Y 0.0730 |
+  | belgium, Durand | S 0.296, 1.67°, Y 0.250 | S 0.300, 0.06°, Y 0.269 | S 0.528, 1.62°, Y 0.252 | S 0.511, 0.09°, Y 0.240 |
+
+  (Y = luminancia promedio de la imagen reconstruida; con β = 1 es 0.0420, 0.198, 0.0759 y 0.251.)
+- **Lo que se ve en los números:**
+  - Tono: con S en HSV el tono no cambia (queda el mismo de β = 1, < 1°), porque H no se toca. Con β ≠ 1 cambia ~2°.
+  - Luminancia: β mantiene la luminancia promedio casi igual (cambia como máximo 2 %), porque todos los canales siguen multiplicados por Y'. Con S en HSV se mantiene V (el canal más alto), no Y: al subir S bajan los otros dos canales y la imagen se oscurece (S × 1.2: −4 % a −16 %); al bajar S suben y se aclara (S × 0.7: +6 % a +24 %). Es lo de la clase 4: HSV no separa bien luminancia y color (no es perceptualmente uniforme), V no es la luminancia.
+  - Recorte: con β = 1.4 se recortan más canales en RGB (cathedral Durand 13.16 % contra 10.27 % con β = 1). Con S × 1.2 no hay recorte nuevo en RGB, pero el 3.7–5.7 % de los píxeles queda con S = 1. En el barrido esto crece rápido: con S × 1.5 ya es el 10–27 % y con S × 2 el 29–80 %.
+- **Lo que se ve en las imágenes** (`saturacion_zonas.png`): S × 0.7 y β = 0.6 se ven casi iguales, S × 0.7 un poco más clara. Con S × 1.2 los colores fuertes se ven más oscuros y profundos que con β = 1.4: los vidrios rojos pasan a rojo oscuro y la lámpara a naranja intenso, y en Durand los vidrios rojos quedan con zonas planas (S = 1) y bordes magenta en los plomos.
+- **Problemas al subir demasiado** (para la pregunta guiada): con β, más píxeles se salen de [0, 1] y al recortar se pierde la textura y cambia el color (zoom de `barrido_beta`). Con S, cada vez más píxeles llegan a S = 1 y pierden las diferencias de saturación entre ellos (zonas planas), además la imagen se oscurece porque V queda fijo. En los dos casos los colores se ven artificiales.
