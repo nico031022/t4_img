@@ -255,3 +255,10 @@ Los valores de arriba primero se eligieron probando algunos candidatos con scrip
   - Recorte: con β = 1.4 se recortan más canales en RGB (cathedral Durand 13.16 % contra 10.27 % con β = 1). Con S × 1.2 no hay recorte nuevo en RGB, pero el 3.7–5.7 % de los píxeles queda con S = 1. En el barrido esto crece rápido: con S × 1.5 ya es el 10–27 % y con S × 2 el 29–80 %.
 - **Lo que se ve en las imágenes** (`saturacion_zonas.png`): S × 0.7 y β = 0.6 se ven casi iguales, S × 0.7 un poco más clara. Con S × 1.2 los colores fuertes se ven más oscuros y profundos que con β = 1.4: los vidrios rojos pasan a rojo oscuro y la lámpara a naranja intenso, y en Durand los vidrios rojos quedan con zonas planas (S = 1) y bordes magenta en los plomos.
 - **Problemas al subir demasiado** (para la pregunta guiada): con β, más píxeles se salen de [0, 1] y al recortar se pierde la textura y cambia el color (zoom de `barrido_beta`). Con S, cada vez más píxeles llegan a S = 1 y pierden las diferencias de saturación entre ellos (zonas planas), además la imagen se oscurece porque V queda fijo. En los dos casos los colores se ven artificiales.
+
+### Lo que no se alcanzó a hacer (P2)
+
+- Por falta de tiempo no se hizo un script que junte todos los casos en una sola figura (experimento 3) ni uno que resuma todo y elija la estrategia de color de cada método (experimento 5). Los dos se cubren en el informe con lo que ya existe:
+  - experimento 3: original en `imagenes/imagenes.png`, luminancia comprimida en `luminancia_hdr/`, reconstrucciones en `rgb_por_canal/`, `beta/` y `saturacion/`, recortes de colores intensos y de transición en los `*_zonas.png`.
+  - experimento 5: la elección se argumenta con las tablas de `beta.txt` y `saturacion.txt` (S, cambio de tono, recorte, Y promedio) y los zooms.
+- Está dicho también en el README.
