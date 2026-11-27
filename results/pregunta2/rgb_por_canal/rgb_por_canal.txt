@@ -1,0 +1,38 @@
+Metodos aplicados a R, G y B por separado vs solo a la luminancia (color con beta = 1)
+  medidas contra el HDR original, en RGB lineal; cambio de tono en pixeles con S > 0.1
+
+  imagen     metodo        version       S original   S despues   cambio de tono (grados)   % pixeles para el tono   % pixeles recortados
+  cathedral  homomorfico   luminancia    0.589        0.586         0.08                     97.5                     1.32
+  cathedral  homomorfico   por canal     0.589        0.543        28.45                     97.5                     0.00
+  cathedral  durand        luminancia    0.589        0.578         0.80                     97.1                    10.27
+  cathedral  durand        por canal     0.589        0.314        77.45                     93.1                     4.93
+  belgium    homomorfico   luminancia    0.430        0.426         0.10                     97.2                     1.16
+  belgium    homomorfico   por canal     0.430        0.273        27.94                     88.3                     0.00
+  belgium    durand        luminancia    0.430        0.428         0.09                     97.3                     1.53
+  belgium    durand        por canal     0.430        0.372       135.68                     96.2                     1.66
+
+Promedio de cada canal (RGB lineal, despues de recortar a [0, 1])
+  cathedral  homomorfico   luminancia    R G B = 0.057 0.039 0.045   (G / R = 0.68, B / R = 0.80)
+  cathedral  homomorfico   por canal     R G B = 0.049 0.038 0.049   (G / R = 0.78, B / R = 0.98)
+  cathedral  durand        luminancia    R G B = 0.304 0.173 0.263   (G / R = 0.57, B / R = 0.86)
+  cathedral  durand        por canal     R G B = 0.247 0.256 0.305   (G / R = 1.04, B / R = 1.24)
+  belgium    homomorfico   luminancia    R G B = 0.088 0.073 0.060   (G / R = 0.83, B / R = 0.67)
+  belgium    homomorfico   por canal     R G B = 0.078 0.076 0.070   (G / R = 0.96, B / R = 0.89)
+  belgium    durand        luminancia    R G B = 0.304 0.240 0.192   (G / R = 0.79, B / R = 0.63)
+  belgium    durand        por canal     R G B = 0.238 0.358 0.337   (G / R = 1.51, B / R = 1.42)
+  belgium    HDR original               G / R = 0.87, B / R = 0.75
+  cathedral  HDR original               G / R = 0.70, B / R = 0.82
+
+Por que cambia el color: escala que le toca a cada canal al aplicar el metodo por separado
+  belgium:
+    homomorfico: p0.5 de g por canal (R, G, B) = 1.60e-02, 1.19e-02, 7.89e-03   p99 = 4.69e+00, 4.78e+00, 5.30e+00
+    Durand: k por canal = 0.309, 0.208, 0.210   10^max(base) por canal (queda en 1) = 0.555, 0.530, 0.539
+  cathedral:
+    homomorfico: p0.5 de g por canal (R, G, B) = 1.81e-02, 2.19e-02, 2.77e-02   p99 = 1.46e+01, 1.98e+01, 1.22e+01
+    Durand: k por canal = 0.339, 0.280, 0.265   10^max(base) por canal (queda en 1) = 0.856, 0.910, 0.876
+
+Version con la luminancia (beta = 1): pixeles con cada canal > 1 antes de recortar
+  cathedral  homomorfico   R 0.90 %, G 0.37 %, B 0.49 %
+  cathedral  durand        R 8.46 %, G 2.77 %, B 5.15 %
+  belgium    homomorfico   R 0.85 %, G 0.30 %, B 0.11 %
+  belgium    durand        R 1.45 %, G 1.05 %, B 0.74 %

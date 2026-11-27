@@ -1,0 +1,23 @@
+Luminancia comprimida con los metodos de la capsula (parametros fijos)
+  homomorfico: gamma_H = 1.5, gamma_L = 0.25, D0 = 40, c = 1.0, eps = 1e-6, salida reescalada con p0.5 y p99
+  Durand: sigma_s = 2 % del lado mayor, sigma_r = 0.4, contraste = 30, bilateral de OpenCV en log10(Y)
+  decadas del homomorfico medidas en g = exp(s) (antes de reescalar): reescalar resta el percentil 0.5
+  y deja los pixeles oscuros casi en 0, asi que en Y' reescalada las decadas no miden la compresion
+
+cathedral: 1023 x 767
+  diferencia maxima con la version de la capsula: homomorfico 0.0e+00, Durand 2.2e-07
+  decadas entre los percentiles 1 y 99: Y 3.74   homomorfico g 2.72 (Y' reescalada 3.14)   Durand 1.61
+  homomorfico (0.5 s): salida reescalada con p0.5 y p99 -> en 0: 0.50 %, en 1: 1.00 %
+  Durand (0.4 s): k = 0.351, rango de la base 4.21 decadas -> 1.48, std del detalle 0.116 (log10)
+    Y' entre 9.79e-03 y 2.201, pixeles con Y' > 1 (se recortan al mostrar): 2.74 %
+  zona color: decadas p1-p99 Y 2.22 (max/min 2.48)   homomorfico g 3.00 (Y' 3.30)   Durand 1.13
+  zona transicion: decadas p1-p99 Y 3.05 (max/min 3.53)   homomorfico g 3.04 (Y' 3.65)   Durand 1.30
+
+belgium: 769 x 1025
+  diferencia maxima con la version de la capsula: homomorfico 0.0e+00, Durand 1.8e-07
+  decadas entre los percentiles 1 y 99: Y 3.46   homomorfico g 2.34 (Y' reescalada 2.56)   Durand 1.24
+  homomorfico (0.6 s): salida reescalada con p0.5 y p99 -> en 0: 0.50 %, en 1: 1.00 %
+  Durand (1.9 s): k = 0.288, rango de la base 5.12 decadas -> 1.48, std del detalle 0.109 (log10)
+    Y' entre 1.09e-02 y 2.377, pixeles con Y' > 1 (se recortan al mostrar): 1.11 %
+  zona color: decadas p1-p99 Y 2.26 (max/min 2.82)   homomorfico g 2.25 (Y' 2.65)   Durand 0.95
+  zona transicion: decadas p1-p99 Y 2.58 (max/min 3.42)   homomorfico g 2.58 (Y' 2.14)   Durand 1.06

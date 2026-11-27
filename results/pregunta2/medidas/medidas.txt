@@ -1,0 +1,48 @@
+Medidas de color de la P2
+  saturacion: S de HSV promedio, cambio de tono: diferencia de H (angulo) promedio
+  el cambio de tono solo usa pixeles con S > 0.1 en las dos imagenes
+
+1. Formulas HSV (clase 4)
+  color         R    G    B     H      S     (esperado H, S)
+  rojo          1.0  0.0  0.0     0.0  1.00   (0, 1)
+  amarillo      1.0  1.0  0.0    60.0  1.00   (60, 1)
+  verde         0.0  1.0  0.0   120.0  1.00   (120, 1)
+  cian          0.0  1.0  1.0   180.0  1.00   (180, 1)
+  azul          0.0  0.0  1.0   240.0  1.00   (240, 1)
+  magenta       1.0  0.0  1.0   300.0  1.00   (300, 1)
+  gris          0.5  0.5  0.5     0.0  0.00   (0, 0)
+  rojo claro    1.0  0.5  0.5     0.0  0.50   (0, 0.5)
+  vs cv2.cvtColor (40000 colores al azar, float32): dif. max H 1.3e-03 grados, S 2.1e-06, V 3.0e-08
+  ida y vuelta RGB -> HSV -> RGB: dif. max 1.3e-15
+
+2. Imagenes
+
+cathedral:
+  E vs 7 E: dif. max H 5.5e-13 grados, S 2.2e-16
+  S promedio del HDR original: 0.589, mediana 0.590
+  pixeles con S > 0.1 (se usan para el cambio de tono): 98.1 %
+  zona color: S promedio 0.653
+  zona transicion: S promedio 0.603
+  cambio de tono al guardar la vista log global en 8 bits (gamma 2.2), segun S:
+    S              % pixeles   cambio de tono promedio (grados)
+    [0.00, 0.02)      1.1        6.26
+    [0.02, 0.05)      0.5        3.36
+    [0.05, 0.10)      0.7        1.28
+    [0.10, 0.20)      1.6        0.78
+    [0.20, 0.50)     21.1        0.36
+    [0.50, 1.00)     74.9        0.22
+
+belgium:
+  E vs 7 E: dif. max H 6.8e-13 grados, S 2.2e-16
+  S promedio del HDR original: 0.430, mediana 0.435
+  pixeles con S > 0.1 (se usan para el cambio de tono): 97.8 %
+  zona color: S promedio 0.531
+  zona transicion: S promedio 0.360
+  cambio de tono al guardar la vista log global en 8 bits (gamma 2.2), segun S:
+    S              % pixeles   cambio de tono promedio (grados)
+    [0.00, 0.02)      0.2        8.31
+    [0.02, 0.05)      0.6        4.87
+    [0.05, 0.10)      1.5        2.41
+    [0.10, 0.20)      9.2        1.19
+    [0.20, 0.50)     59.5        0.50
+    [0.50, 1.00)     28.9        0.30
