@@ -34,7 +34,7 @@ def mapa_cambio_tono(
     rgb,
 ):
 
-    # cambio de tono por pixel; donde alguna de las dos imagenes es casi gris queda sin valor
+    # cambio de tono por pixel, donde alguna de las dos imagenes es casi gris queda sin valor
     H_antes, S_antes, _ = rgb_a_hsv(E)
     H_despues, S_despues, _ = rgb_a_hsv(rgb)
 

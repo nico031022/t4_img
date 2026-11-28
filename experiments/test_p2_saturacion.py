@@ -18,7 +18,7 @@ CARPETA_SALIDA = Path("results/pregunta2/saturacion")
 
 LISTA_METODOS = ["homomorfico", "durand"]
 
-# factores de S: 1 es la identidad; 0.7 y 1.2 dan mas o menos la misma S promedio
+# factores de S: 1 es la identidad, 0.7 y 1.2 dan mas o menos la misma S promedio
 # que beta = 0.6 y beta = 1.4 (promedio de los 4 casos en test_p2_barrido_saturacion: 0.707 y 1.218)
 LISTA_FACTORES = [0.7, 1.0, 1.2]
 

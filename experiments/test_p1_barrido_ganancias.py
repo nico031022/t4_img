@@ -18,7 +18,7 @@ from experiments.test_p1_ganancias import CONFIGURACIONES
 CARPETA_SALIDA = Path("results/pregunta1/barrido_ganancias")
 
 # cada familia sale de una configuracion base: g = 1 + k * (g_base - 1)
-# k = 0.5 (suave), 1 (la base) y 2 (fuerte); asi solo cambia la intensidad y no a que escalas se aplica
+# k = 0.5 (suave), 1 (la base) y 2 (fuerte), asi solo cambia la intensidad
 LISTA_K = [0.5, 1.0, 2.0]
 
 # zona donde se ve mejor cada familia (multiplos de 16, las mismas de test_p1_ganancias)

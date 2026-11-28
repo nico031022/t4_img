@@ -85,9 +85,8 @@ def procesar_imagen(
     Y_homo = homomorfico_luminancia(Y)
     tiempo_homo = time.time() - inicio
 
-    # salida del filtro antes de reescalar: reescalar resta el percentil 0.5,
-    # entonces cerca del negro Y' queda casi en 0 y las decadas de Y' se inflan;
-    # para medir cuanto comprime el filtro se usa g = exp(s)
+    # para medir cuanto comprime se usa la salida antes de reescalar,
+    # porque reescalar deja los oscuros casi en 0 y las decadas salen mas grandes
     g_homo = filtro_homomorfico(Y)
 
     inicio = time.time()

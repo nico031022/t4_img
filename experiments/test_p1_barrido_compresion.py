@@ -23,7 +23,7 @@ LISTA_PERCENTILES = [
     (1, 99),
 ]
 
-# eps relativo a max(Y); 1e-8 es casi log(Y) y se usa como referencia
+# eps relativo a max(Y), 1e-8 es casi log(Y) y se usa como referencia
 LISTA_EPS = [1e-8, 1e-6, 1e-4]
 
 # zonas para ver que se pierde al recortar (multiplos de 16)

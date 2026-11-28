@@ -17,8 +17,6 @@ CARPETA_SALIDA = Path("results/pregunta1/preguntas")
 LISTA_DESPLAZAMIENTOS = [1, 2, 4, 8, 16, 32]
 
 # pixeles que se descartan en cada borde al comparar, para que no influya el padding
-# (el alcance acumulado de los filtros hasta la escala 5 es de ~62 pixeles en cada sentido
-#  en la descomposicion, y la piramide suma otro tanto al expandir)
 MARGEN = 128
 
 # bins del espectro radial, entre 0 y 0.5 ciclos/pixel (Nyquist)

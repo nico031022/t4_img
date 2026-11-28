@@ -152,8 +152,7 @@ def durand_luminancia(Y):
     base = base.astype(np.float64)
     detalle = log_Y.astype(np.float64) - base
 
-    # 3. comprimir solo la base para que quede con un rango de DURAND_CONTRASTE : 1
-    #    y conservar el detalle; el maximo de la base queda en 0 (Y' = 10^detalle ahi)
+    # 3. comprimir solo la base a un rango de DURAND_CONTRASTE : 1, el detalle queda igual
     k = np.log10(DURAND_CONTRASTE) / (np.max(base) - np.min(base))
 
     Y_nueva = 10**(k * (base - np.max(base)) + detalle)
@@ -161,9 +160,8 @@ def durand_luminancia(Y):
     return Y_nueva, base, detalle, k
 
 
-# para el cambio de tono solo se usan pixeles con S > UMBRAL_S_TONO en las dos imagenes:
-# en un pixel casi gris el tono casi no esta definido (clase 4: si delta = 0, H = 0 por convencion)
-# y cambia mucho con muy poco ruido (ver test_p2_medidas)
+# el cambio de tono solo se mide en pixeles con S > UMBRAL_S_TONO en las dos imagenes,
+# en un pixel casi gris el tono cambia mucho con muy poco ruido (ver test_p2_medidas)
 UMBRAL_S_TONO = 0.1
 
 
@@ -178,7 +176,7 @@ def rgb_a_hsv(rgb):
     c_min = np.min(rgb, axis=2)
     delta = c_max - c_min
 
-    # 1. tono H en grados; si delta = 0 queda en 0
+    # 1. tono H en grados, si delta = 0 queda en 0
     H = np.zeros(c_max.shape)
 
     con_color = delta > 0
@@ -316,7 +314,7 @@ def color_por_razon(
 
     rgb = Y_nueva[:, :, None] * razon**beta
 
-    # lo que queda fuera de [0, 1] se recorta (igual que la capsula); se cuenta cuanto es
+    # lo que queda fuera de [0, 1] se recorta (igual que la capsula) y se cuenta
     fuera = (rgb < 0) | (rgb > 1)
     porcentaje_recortado = 100 * np.mean(np.any(fuera, axis=2))
 
@@ -330,10 +328,8 @@ def aplicar_por_canal(
     metodo,
 ):
 
-    # imagen de comparacion del enunciado: el mismo metodo, con los mismos parametros,
-    # aplicado a R, G y B por separado como si cada uno fuera una luminancia.
-    # cada canal pasa por la funcion completa de la capsula, incluida su normalizacion
-    # (reescalar en el homomorfico, k y el maximo de la base en Durand)
+    # imagen de comparacion: el mismo metodo aplicado a R, G y B por separado,
+    # cada canal pasa por la funcion completa (con su propia normalizacion)
     rgb = np.zeros(E.shape)
 
     for c in range(3):
@@ -358,7 +354,7 @@ def ajustar_saturacion(
 
     S_nueva = factor * S
 
-    # S tiene que quedar en [0, 1]; lo que se pasa se recorta a 1 y se cuenta
+    # S tiene que quedar en [0, 1], lo que se pasa se recorta a 1 y se cuenta
     porcentaje_recortado = 100 * np.mean(S_nueva > 1)
 
     S_nueva = np.clip(S_nueva, 0, 1)

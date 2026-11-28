@@ -16,7 +16,7 @@ CARPETA_SALIDA = Path("results/pregunta2/barrido_beta")
 
 LISTA_METODOS = ["homomorfico", "durand"]
 
-# barrido de beta; los que se usan en test_p2_beta son 0.6, 1 y 1.4
+# barrido de beta (en test_p2_beta se usan 0.6, 1 y 1.4)
 LISTA_BETA_BARRIDO = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
 LISTA_BETA_ELEGIDOS = [0.6, 1.0, 1.4]
 
